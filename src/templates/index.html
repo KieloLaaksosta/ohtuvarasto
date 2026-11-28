@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="fi">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Varastot</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  </head>
+  <body>
+    <main class="container">
+      <header class="page-header">
+        <p class="eyebrow">Varastonhallinta</p>
+        <h1>Varastot</h1>
+        <p class="intro">Seuraa kapasiteettia ja hallitse varastojen sisältöä.</p>
+      </header>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="messages" aria-live="polite">
+            {% for category, message in messages %}
+              <p class="message {{ category }}">{{ message }}</p>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <section class="panel create-panel" aria-labelledby="create-title">
+        <div>
+          <p class="eyebrow">Aloita tästä</p>
+          <h2 id="create-title">Luo uusi varasto</h2>
+        </div>
+        <form action="{{ url_for('luo_varasto') }}" method="post" class="create-form">
+          <label>Nimi
+            <input type="text" name="nimi" placeholder="Esim. Kahvivarasto" required maxlength="100">
+          </label>
+          <label>Kapasiteetti
+            <input type="number" name="tilavuus" min="0.01" step="any" placeholder="100" required>
+          </label>
+          <button type="submit">Luo varasto <span aria-hidden="true">＋</span></button>
+        </form>
+      </section>
+
+      <section class="warehouse-section" aria-labelledby="warehouses-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Yleiskatsaus</p>
+            <h2 id="warehouses-title">Kaikki varastot</h2>
+          </div>
+          <span class="count">{{ varastot|length }} kpl</span>
+        </div>
+
+        {% if varastot %}
+          <div class="warehouse-grid">
+            {% for item in varastot %}
+              {% set saldo = item.varasto.saldo %}
+              {% set kapasiteetti = item.varasto.tilavuus %}
+              {% set prosentti = (saldo / kapasiteetti * 100)|round|int %}
+              <article class="warehouse-card">
+                <div class="card-heading">
+                  <div>
+                    <p class="eyebrow">Varasto {{ "%02d"|format(item.id) }}</p>
+                    <h3>{{ item.nimi }}</h3>
+                  </div>
+                  <span class="level-label">{{ prosentti }} % täynnä</span>
+                </div>
+                <div class="progress-track" role="progressbar" aria-label="{{ item.nimi }} täyttöaste"
+                     aria-valuenow="{{ prosentti }}" aria-valuemin="0" aria-valuemax="100">
+                  <span style="width: {{ prosentti }}%"></span>
+                </div>
+                <div class="stock-figures">
+                  <p><strong>{{ "{:g}".format(saldo) }}</strong><span>varastossa</span></p>
+                  <p><strong>{{ "{:g}".format(kapasiteetti) }}</strong><span>kapasiteetti</span></p>
+                  <p><strong>{{ "{:g}".format(item.varasto.paljonko_mahtuu()) }}</strong><span>vapaana</span></p>
+                </div>
+                <div class="card-actions">
+                  <form action="{{ url_for('paivita_varastoa', varasto_id=item.id, toiminto='lisaa') }}" method="post">
+                    <label for="add-{{ item.id }}">Lisää määrä</label>
+                    <div class="input-action">
+                      <input id="add-{{ item.id }}" type="number" name="maara" min="0.01" step="any" placeholder="Määrä" required>
+                      <button type="submit">Lisää</button>
+                    </div>
+                  </form>
+                  <form action="{{ url_for('paivita_varastoa', varasto_id=item.id, toiminto='ota') }}" method="post">
+                    <label for="remove-{{ item.id }}">Ota määrä</label>
+                    <div class="input-action">
+                      <input id="remove-{{ item.id }}" type="number" name="maara" min="0.01" step="any" placeholder="Määrä" required>
+                      <button type="submit" class="secondary-button">Ota</button>
+                    </div>
+                  </form>
+                </div>
+              </article>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="empty-state">
+            <span class="empty-icon" aria-hidden="true">▤</span>
+            <h3>Ei vielä varastoja</h3>
+            <p>Luo ensimmäinen varasto yllä olevalla lomakkeella.</p>
+          </div>
+        {% endif %}
+      </section>
+      <footer>Varastojen tiedot säilyvät sovelluksen käynnissäolon ajan.</footer>
+    </main>
+  </body>
+</html>

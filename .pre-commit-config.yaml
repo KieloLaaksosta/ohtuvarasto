@@ -1,9 +1,9 @@
 repos:
-- repo: local
-  hooks:
-    - id: pylint
-      name: pylint
-      entry: pylint
-      language: system
-      types: [python]
-      require_serial: true
+  - repo: local
+    hooks:
+      - id: pylint
+        name: pylint
+        entry: uv run --group dev pylint
+        language: system
+        types: [python]
+        require_serial: true
